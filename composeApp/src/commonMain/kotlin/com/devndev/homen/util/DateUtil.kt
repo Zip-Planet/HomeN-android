@@ -110,4 +110,23 @@ object DateUtil {
             "방금"
         }
     }
+
+    /**
+     * ISO 8601 일시 문자열이 현재 시간 기준 7일 이내(7일 전 알림까지)인지 여부를 반환합니다.
+     */
+    fun isWithin7Days(isoString: String): Boolean {
+        return try {
+            val sanitizedIso = if (!isoString.endsWith("Z") && !isoString.contains("+")) {
+                "${isoString}Z"
+            } else {
+                isoString
+            }
+            val createdInstant = Instant.parse(sanitizedIso)
+            val nowInstant = Clock.System.now()
+            val duration = nowInstant - createdInstant
+            duration.inWholeDays <= 7
+        } catch (e: Exception) {
+            true
+        }
+    }
 }
