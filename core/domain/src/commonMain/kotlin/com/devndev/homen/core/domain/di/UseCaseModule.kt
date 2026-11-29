@@ -1,5 +1,6 @@
 package com.devndev.homen.core.domain.di
 
+import com.devndev.homen.core.domain.usecase.auth.AppleLoginToServerUseCase
 import com.devndev.homen.core.domain.usecase.auth.ClearTokenUseCase
 import com.devndev.homen.core.domain.usecase.auth.CommitTokensUseCase
 import com.devndev.homen.core.domain.usecase.auth.KakaoLoginToServerUseCase
@@ -65,6 +66,7 @@ val useCaseModule = module {
     // auth
     factoryOf(::SocialLoginUseCase)
     factoryOf(::KakaoLoginToServerUseCase)
+    factoryOf(::AppleLoginToServerUseCase)
     factoryOf(::ClearTokenUseCase)
     factoryOf(::SaveTokensUseCase)
     factoryOf(::CommitTokensUseCase)

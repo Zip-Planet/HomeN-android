@@ -1,5 +1,6 @@
 package com.devndev.homen.core.data.repository
 
+import com.devndev.homen.core.data.model.auth.request.AppleLoginRequest
 import com.devndev.homen.core.data.model.auth.request.KakaoLoginRequest
 import com.devndev.homen.core.data.model.auth.request.LogoutRequest
 import com.devndev.homen.core.data.model.auth.response.toDomainModel
@@ -30,6 +31,17 @@ class AuthRepositoryImpl(
     override suspend fun kakaoLoginToServer(socialToken: SocialToken): ApiResult<AuthToken> {
         return try {
             val response = authService.kakaoLogin(KakaoLoginRequest(socialToken.token))
+            ApiResult.Success(response.toDomainModel())
+        } catch (e: ResponseException) {
+            ApiResult.Error(code = e.response.status.value, message = e.message)
+        } catch (e: Exception) {
+            ApiResult.NetworkError
+        }
+    }
+
+    override suspend fun appleLoginToServer(code: String, idToken: String?): ApiResult<AuthToken> {
+        return try {
+            val response = authService.appleLogin(AppleLoginRequest(code, idToken))
             ApiResult.Success(response.toDomainModel())
         } catch (e: ResponseException) {
             ApiResult.Error(code = e.response.status.value, message = e.message)

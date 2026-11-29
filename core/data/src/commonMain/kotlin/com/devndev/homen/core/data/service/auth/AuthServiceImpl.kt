@@ -1,6 +1,7 @@
 package com.devndev.homen.core.data.service.auth
 
 import com.devndev.homen.core.common.Config
+import com.devndev.homen.core.data.model.auth.request.AppleLoginRequest
 import com.devndev.homen.core.data.model.auth.request.KakaoLoginRequest
 import com.devndev.homen.core.data.model.auth.request.LogoutRequest
 import com.devndev.homen.core.data.model.auth.request.TokenRefreshRequest
@@ -26,6 +27,17 @@ class AuthServiceImpl(
             }
             contentType(ContentType.Application.Json)
             setBody(kakaoLoginRequest)
+        }.body()
+    }
+
+    override suspend fun appleLogin(appleLoginRequest: AppleLoginRequest): KakaoLoginResponse {
+        return client.post {
+            url {
+                takeFrom(Config.BASE_URL)
+                encodedPath += AuthService.APPLE_LOGIN
+            }
+            contentType(ContentType.Application.Json)
+            setBody(appleLoginRequest)
         }.body()
     }
 

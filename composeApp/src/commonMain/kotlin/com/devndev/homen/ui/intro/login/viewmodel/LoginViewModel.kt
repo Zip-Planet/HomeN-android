@@ -3,9 +3,11 @@ package com.devndev.homen.ui.intro.login.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.devndev.homen.core.common.base.BaseViewModel
 import com.devndev.homen.core.domain.auth.SocialAuthResult
+import com.devndev.homen.core.domain.auth.model.AppleUser
 import com.devndev.homen.core.domain.auth.model.KakaoUser
 import com.devndev.homen.core.domain.model.auth.SocialToken
 import com.devndev.homen.core.domain.model.common.ApiResult
+import com.devndev.homen.core.domain.usecase.auth.AppleLoginToServerUseCase
 import com.devndev.homen.core.domain.usecase.auth.KakaoLoginToServerUseCase
 import com.devndev.homen.core.domain.usecase.auth.SaveTokensUseCase
 import com.devndev.homen.core.domain.usecase.auth.SocialLoginUseCase
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
 class LoginViewModel(
     private val socialLoginUseCase: SocialLoginUseCase,
     private val kakaoLoginUseCase: KakaoLoginToServerUseCase,
+    private val appleLoginUseCase: AppleLoginToServerUseCase,
     private val saveTokensUseCase: SaveTokensUseCase,
     private val getHasHomeUseCase: GetHasHomeUseCase
 ) :
@@ -48,15 +51,33 @@ class LoginViewModel(
     private fun loginWithApple() {
         viewModelScope.launch {
             setState { copy(isLoading = true) }
+            val result = socialLoginUseCase.loginWithApple()
+            appleLoginToServer(result)
+            setState { copy(isLoading = false) }
+        }
+    }
 
-            when (val result = socialLoginUseCase.loginWithApple()) {
+    private fun appleLoginToServer(socialAuthResult: SocialAuthResult<AppleUser>) {
+        viewModelScope.launch {
+            setState { copy(isLoading = true) }
+            when (socialAuthResult) {
                 is SocialAuthResult.Success -> {
-                    setEffect { LoginContract.Effect.NavigateToRegister }
+                    val result = appleLoginUseCase(socialAuthResult.data.code, socialAuthResult.data.idToken)
+                    when (result) {
+                        is ApiResult.Success -> {
+                            if (result.data.isProfileSet) {
+                                saveTokens(result.data.accessToken, result.data.refreshToken, isPermanent = true)
+                                getHasHome()
+                            } else {
+                                saveTokens(result.data.accessToken, result.data.refreshToken, isPermanent = false)
+                                setEffect { LoginContract.Effect.NavigateToRegister }
+                            }
+                        }
+                        is ApiResult.Error -> {}
+                        is ApiResult.NetworkError -> {}
+                    }
                 }
-
-                is SocialAuthResult.UserCancelled, is SocialAuthResult.Error -> {
-
-                }
+                is SocialAuthResult.UserCancelled, is SocialAuthResult.Error -> {}
             }
             setState { copy(isLoading = false) }
         }
