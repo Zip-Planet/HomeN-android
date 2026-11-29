@@ -25,11 +25,17 @@ class SwiftAppleAuthenticator: NSObject, SocialAuthenticator {
 extension SwiftAppleAuthenticator: ASAuthorizationControllerDelegate {
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         if let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential {
-            // 서버 검증에 필요한 identityToken 추출
-            if let identityToken = appleIDCredential.identityToken,
-               let tokenString = String(data: identityToken, encoding: .utf8) {
+            if let authorizationCode = appleIDCredential.authorizationCode,
+               let codeString = String(data: authorizationCode, encoding: .utf8) {
                 
-                let user = AppleUser(idToken: tokenString)
+                let idTokenString: String? = {
+                    if let identityToken = appleIDCredential.identityToken {
+                        return String(data: identityToken, encoding: .utf8)
+                    }
+                    return nil
+                }()
+                
+                let user = AppleUser(code: codeString, idToken: idTokenString)
                 continuation?.resume(returning: SocialAuthResultSuccess(data: user))
             } else {
                 continuation?.resume(returning: SocialAuthResultError())
@@ -38,7 +44,6 @@ extension SwiftAppleAuthenticator: ASAuthorizationControllerDelegate {
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        // 사용자가 취소했거나 에러가 발생한 경우
         continuation?.resume(returning: SocialAuthResultError())
     }
 }
